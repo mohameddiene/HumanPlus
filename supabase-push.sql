@@ -27,6 +27,17 @@ grant select, insert, update, delete on public.push_subscriptions to authenticat
 create table if not exists public.push_sent (
   sub_id uuid not null references public.push_subscriptions(id) on delete cascade,
   key text not null,
+  -- HUMAN+ : permissions du serveur de notifications
+
+GRANT USAGE ON SCHEMA public TO service_role;
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON TABLE public.push_subscriptions
+TO service_role;
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON TABLE public.push_sent
+TO service_role;
   sent_at timestamptz not null default now(),
   primary key (sub_id, key)
 );
