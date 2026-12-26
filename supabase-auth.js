@@ -49,9 +49,9 @@ async function refreshRole(){
 }
 function setAvatar(url){const preview=$('profilePhotoPreview'),mini=document.querySelector('.profile-mini .avatar');[preview,mini].forEach(el=>{if(!el)return;if(url){el.style.backgroundImage=`url("${url}")`;el.textContent=''}else{el.style.backgroundImage='';el.textContent='H+'}})}
 async function loadProfile(){if(!supabase||!currentUser)return;const {data}=await supabase.from('profiles').select('avatar_url,display_name').eq('id',currentUser.id).maybeSingle();setAvatar(data?.avatar_url||'');if(data?.display_name&&$('authName'))$('authName').value=data.display_name;}
-function friendlyPhotoError(err){const m=String(err?.message||err||'');if(/bucket not found/i.test(m))return "Le dossier de photos n'existe pas encore dans Supabase. Exécute le fichier supabase-photos-rappels.sql dans l'Éditeur SQL.";if(/row-level security|violates|policy|not authorized|permission/i.test(m))return "Supabase refuse l'enregistrement de la photo. Exécute le fichier supabase-photos-rappels.sql dans l'Éditeur SQL.";return m||"Impossible d'enregistrer la photo.";}
+function friendlyPhotoError(err){const m=String(err?.message||err||'');if(/bucket not found/i.test(m))return "Le dossier de photos n'existe pas encore dans Supabase. Exécute le fichier supabase-photos.sql dans l'Éditeur SQL.";if(/row-level security|violates|policy|not authorized|permission/i.test(m))return "Supabase refuse l'enregistrement de la photo. Exécute le fichier supabase-photos.sql dans l'Éditeur SQL.";return m||"Impossible d'enregistrer la photo.";}
 function compressPhoto(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{try{const size=512,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;const side=Math.min(img.naturalWidth,img.naturalHeight);const sx=(img.naturalWidth-side)/2,sy=(img.naturalHeight-side)/2;const ctx=canvas.getContext('2d');ctx.drawImage(img,sx,sy,side,side,0,0,size,size);canvas.toBlob(b=>{URL.revokeObjectURL(url);b?resolve(b):reject(new Error('Compression impossible.'))},'image/jpeg',0.85)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Ce format de photo n'est pas lisible. Choisis une photo JPG ou PNG."))};img.src=url;})}
-async function uploadAvatar(file){if(!file)return;if(!currentUser)throw new Error('Connecte-toi avant de modifier ta photo.');if(file.size>25*1024*1024)throw new Error('Photo trop lourde (25 Mo maximum avant compression).');message('Envoi de la photo…');try{const blob=await compressPhoto(file);const path=`${currentUser.id}/avatar.jpg`;const {error:upErr}=await supabase.storage.from('profile-photos').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});if(upErr)throw upErr;const {data}=supabase.storage.from('profile-photos').getPublicUrl(path);const url=data.publicUrl+'?v='+Date.now();const {data:rows,error}=await supabase.from('profiles').update({avatar_url:url}).eq('id',currentUser.id).select('id');if(error)throw error;if(!rows||!rows.length)throw new Error("Profil introuvable. Déconnecte-toi puis reconnecte-toi, ou exécute supabase-photos-rappels.sql.");setAvatar(url);message('Photo de profil mise à jour.');}catch(err){throw new Error(friendlyPhotoError(err))}}
+async function uploadAvatar(file){if(!file)return;if(!currentUser)throw new Error('Connecte-toi avant de modifier ta photo.');if(file.size>25*1024*1024)throw new Error('Photo trop lourde (25 Mo maximum avant compression).');message('Envoi de la photo…');try{const blob=await compressPhoto(file);const path=`${currentUser.id}/avatar.jpg`;const {error:upErr}=await supabase.storage.from('profile-photos').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});if(upErr)throw upErr;const {data}=supabase.storage.from('profile-photos').getPublicUrl(path);const url=data.publicUrl+'?v='+Date.now();const {data:rows,error}=await supabase.from('profiles').update({avatar_url:url}).eq('id',currentUser.id).select('id');if(error)throw error;if(!rows||!rows.length)throw new Error("Profil introuvable. Déconnecte-toi puis reconnecte-toi, ou exécute supabase-photos.sql.");setAvatar(url);message('Photo de profil mise à jour.');}catch(err){throw new Error(friendlyPhotoError(err))}}
 function updateAuthUI(session){
   currentUser=session?.user||null;
   const status=$("authStatus");
@@ -135,49 +135,27 @@ async function addModerator(){
   await loadAdmin();
 }
 
-// ---- Rappels en arrière-plan (notifications push) ----
-function b64ToU8(b){const p="=".repeat((4-b.length%4)%4),s=(b+p).replace(/-/g,"+").replace(/_/g,"/"),r=atob(s);return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))}
-const vapidKey=()=>window.HUMAN_PLUS_VAPID_PUBLIC_KEY||"";
-async function pushStatus(){
-  if(!("serviceWorker" in navigator)||!("PushManager" in window)||typeof Notification==="undefined")return "unsupported";
-  if(!vapidKey())return "noconfig";
-  if(!currentUser)return "nologin";
-  if(Notification.permission==="denied")return "denied";
-  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub&&Notification.permission==="granted")return "on"}catch{}
-  return "off";
-}
-async function pushEnable(){
-  if(!currentUser)throw new Error("Connecte-toi d'abord (onglet Compte).");
-  if(!vapidKey())throw new Error("Clé VAPID manquante dans supabase-config.js.");
-  if(Notification.permission!=="granted"){const perm=await Notification.requestPermission();if(perm!=="granted")throw new Error("Notifications refusées par le navigateur.")}
-  const reg=await navigator.serviceWorker.ready;
-  let sub=await reg.pushManager.getSubscription();
-  if(!sub){
-    try{sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(vapidKey())})}
-    catch(e){if(e?.name==="InvalidStateError"){const old=await reg.pushManager.getSubscription();await old?.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(vapidKey())})}else throw e}
-  }
-  const j=sub.toJSON();
-  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
-  const {error}=await supabase.from("push_subscriptions").upsert({user_id:currentUser.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,tz,user_agent:navigator.userAgent.slice(0,200),updated_at:new Date().toISOString()},{onConflict:"endpoint"});
-  if(error)throw error;
-  await syncState();   // envoie les rappels au serveur tout de suite
-  return true;
-}
-async function pushDisable(silent){
-  try{
-    const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
-    if(sub){await supabase?.from("push_subscriptions").delete().eq("endpoint",sub.endpoint);await sub.unsubscribe()}
-  }catch(e){if(!silent)throw e}
-}
-async function pushTest(){
-  const {data,error}=await supabase.functions.invoke("send-reminders",{body:{test:true}});
-  if(error)throw error;
-  if(data&&data.ok===false)throw new Error(data.error||"Échec de l'envoi du test.");
-  return data;
-}
-async function pushQuietRefresh(){try{if(await pushStatus()==="on")await pushEnable()}catch{}}
 function authChanged(){window.dispatchEvent(new Event("hp-auth"))}
-window.HP_PUSH={status:pushStatus,enable:pushEnable,disable:()=>pushDisable(false),test:pushTest};
+// Nettoyage : retire toute ancienne inscription aux notifications push de cet appareil
+async function removeOldPush(){
+  try{
+    if(!("serviceWorker" in navigator))return;
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=await reg?.pushManager?.getSubscription();
+    if(!sub)return;
+    if(supabase&&currentUser)await supabase.from("push_subscriptions").delete().eq("endpoint",sub.endpoint);
+    await sub.unsubscribe();
+  }catch{}
+}
+// ---- Premium : lecture du statut et essai gratuit ----
+async function premiumLoad(){
+  if(!supabase||!currentUser)return null;
+  const {data,error}=await supabase.from("subscriptions").select("plan,status,current_period_end").eq("user_id",currentUser.id).order("current_period_end",{ascending:false}).limit(1);
+  if(error)throw error;
+  return data&&data[0]?data[0]:null;
+}
+async function premiumStartTrial(){const {data,error}=await supabase.rpc("start_trial");if(error)throw error;return data}
+window.HP_PREMIUM_API={load:premiumLoad,startTrial:premiumStartTrial,loggedIn:()=>!!currentUser};
 function show(view){
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===view));
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
@@ -197,7 +175,7 @@ async function boot(){
   $("authForm")?.addEventListener("submit",async e=>{e.preventDefault();try{await signIn()}catch(err){message(err.message,true)}});
   $("signUpBtn")?.addEventListener("click",async()=>{try{await signUp()}catch(err){message(err.message,true)}});
   $("resetPasswordBtn")?.addEventListener("click",async()=>{try{await resetPassword()}catch(err){message(err.message,true)}});
-  $('signOutBtn')?.addEventListener('click',async()=>{await pushDisable(true);await syncState();const {error}=await supabase.auth.signOut();if(error){message(error.message,true);return;}currentUser=null;adminRole=null;updateAuthUI(null);['authName','authEmail','authPassword'].forEach(id=>{if($(id))$(id).value=''});if($('profilePhotoInput'))$('profilePhotoInput').value='';setAvatar('');show('dashboard');message('Déconnexion effectuée. Les champs du formulaire ont été vidés.');});
+  $('signOutBtn')?.addEventListener('click',async()=>{await syncState();const {error}=await supabase.auth.signOut();if(error){message(error.message,true);return;}currentUser=null;adminRole=null;updateAuthUI(null);['authName','authEmail','authPassword'].forEach(id=>{if($(id))$(id).value=''});if($('profilePhotoInput'))$('profilePhotoInput').value='';setAvatar('');show('dashboard');message('Déconnexion effectuée. Les champs du formulaire ont été vidés.');});
   $('changeProfilePhotoBtn')?.addEventListener('click',()=>{if(!currentUser){message('Connecte-toi pour modifier ta photo.',true);return;}$('profilePhotoInput')?.click()});
   $('profilePhotoInput')?.addEventListener('change',async e=>{try{await uploadAvatar(e.target.files?.[0])}catch(err){message(err.message,true)}finally{e.target.value=''}});
   $("refreshAdminBtn")?.addEventListener("click",async()=>{try{await loadAdmin()}catch(e){message(e.message,true)}});
@@ -206,13 +184,13 @@ async function boot(){
     currentUser=session?.user||null;
     if(currentUser){await refreshRole();updateAuthUI(session);await restoreState();await loadProfile();if(adminRole==="owner"||adminRole==="moderator"){show("dashboard");}}
     else updateAuthUI(null);
-    authChanged();if(currentUser)pushQuietRefresh();
+    authChanged();removeOldPush();
   });
   const {data:{session}}=await supabase.auth.getSession();
   currentUser=session?.user||null;
   if(currentUser){await refreshRole();updateAuthUI(session);await restoreState();await loadProfile();await recordEvent("session_start");if(adminRole==="owner"||adminRole==="moderator"){show("dashboard");}}
   else updateAuthUI(null);
-  authChanged();if(currentUser)pushQuietRefresh();
+  authChanged();removeOldPush();
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&currentUser){clearTimeout(syncTimer);syncState()}});
   window.addEventListener("appinstalled",()=>recordEvent("pwa_install",{platform:"browser_appinstalled"}));
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&currentUser)recordEvent("app_open")});

@@ -58,7 +58,7 @@ Dans Supabase > SQL Editor, exécuter le fichier `supabase-schema.sql` complet. 
 
 - Nouvel onglet **Rappels** (fichier `reminders.js`) : calendrier mensuel, rappels à heure fixe, jours choisis, une seule fois, ou répétés toutes les N heures (ex. eau toutes les 2 h de 08:00 à 20:00). Boutons « Fait ✓ » et « +10 min ». Les rappels sont synchronisés avec le compte (table `user_data`).
 - Limite : sans serveur de notifications, les rappels sonnent quand HUMAN+ est ouverte ou en arrière-plan. Application fermée : non garanti.
-- Photos de profil : compression automatique (carré 512 px, JPG) et enregistrement corrigé. Exécuter **une fois** `supabase-photos-rappels.sql` dans Supabase (Éditeur SQL).
+- Photos de profil : compression automatique (carré 512 px, JPG) et enregistrement corrigé. Exécuter **une fois** `supabase-photos.sql` dans Supabase (Éditeur SQL).
 
 ## V5 — Modèles de rappels
 
@@ -77,3 +77,21 @@ Dans Supabase > SQL Editor, exécuter le fichier `supabase-schema.sql` complet. 
 
 - À la connexion, l'historique Outdoor local est **fusionné** avec celui du compte (avant : le compte écrasait le téléphone, ce qui pouvait faire disparaître des activités non synchronisées).
 - Synchronisation plus fiable : nouvelle tentative en cas d'échec et envoi immédiat quand l'appli passe en arrière-plan.
+
+## V8 — Premium (étape 1) et statistiques
+
+- Écran **Premium** réel : statut, essai gratuit de 7 jours (une fois par compte), liste des options, formules. Réglages (prix, essai, limites) dans `premium-config.js`.
+- Mode test : `enforced:false` débloque tout pour tout le monde. Passer à `true` quand le paiement est actif.
+- Nouvel écran **Statistiques détaillées** (Premium) : 7/30/90 jours, séries, records, répartition par activité, historique complet.
+- Gratuit : 3 rappels maximum ; les rappels en arrière-plan deviennent Premium (une fois `enforced:true`).
+- À exécuter une fois sur Supabase : `supabase-premium.sql`.
+- Pas encore branchés : paiement Wave / Orange Money (221 Pay), programmes personnalisés, assistant IA.
+
+## V9 — Rappels retirés, sauvegarde des activités renforcée
+
+- Onglet Rappels, notifications et rappels en arrière-plan supprimés. Les appareils se désinscrivent tout seuls des anciennes notifications.
+- Côté Supabase : exécuter `supabase-nettoyage-rappels.sql`, puis supprimer la fonction `send-reminders`.
+- Séances : à la connexion, fusion avec celles du compte (avant : elles étaient écrasées).
+- Habitudes cochées et eau : appliquées seulement si les données du compte sont celles d'aujourd'hui (avant : des données d'un autre jour pouvaient écraser celles du jour).
+- Une liste d'habitudes vide sur le compte n'efface plus celle du téléphone.
+- Les tracés GPS sont allégés (150 points max) à l'envoi au compte pour éviter des envois trop lourds.

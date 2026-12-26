@@ -48,3 +48,26 @@
 .rem-tpl b{font-size:11px;color:var(--orange);white-space:nowrap}.rem-tpl.added{opacity:.6}.rem-tpl.added b{color:var(--green)}
 
 .rem-perm{align-items:flex-start}.rem-push{flex-basis:100%;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px}.rem-push small{display:block;line-height:1.45}
+
+/* Premium & statistiques */
+.gold-btn{border:0;border-radius:14px;padding:13px 18px;font-weight:800;background:#e8b24a;color:#101522;font-size:14px}
+.premium-link{display:flex;justify-content:space-between;align-items:center;width:100%;margin:18px 0 0;padding:15px 18px;border-radius:18px;border:1px solid #5a4a24;background:linear-gradient(90deg,#1d2433,#2a2a24);color:var(--text);font-weight:700}.premium-link b{color:#e8b24a;font-size:12px}
+.prem-note{background:#2a2230;border:1px solid #4b3a52;color:#e8c9ff;border-radius:14px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+.prem-status{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.prem-status h3{margin:4px 0}.prem-status p{margin:0}
+.prem-features{display:grid;gap:10px;margin-bottom:8px}
+.prem-feature{display:flex;align-items:center;gap:14px;background:#171f2e;border:1px solid var(--line);border-radius:18px;padding:14px}
+.prem-feature>div{flex:1;min-width:0}.prem-feature strong{display:block}.prem-feature small{display:block;color:var(--muted);margin-top:3px;line-height:1.4}.prem-ficon{font-size:26px}
+.prem-feature b{font-size:11px;white-space:nowrap}.prem-feature b.ok{color:var(--green)}.prem-feature b.soon{color:#e8b24a}
+.prem-plans{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:6px}
+.prem-plan{position:relative;background:#fff;color:#101522;border-radius:28px;padding:24px;box-shadow:0 14px 40px #0006}
+.prem-plan.best{border:3px solid #e8b24a}.prem-plan h4{margin:0 0 6px;font-size:16px}.prem-plan p{color:#4b5568;font-size:13px;line-height:1.45}
+.prem-price{font-size:34px;font-weight:900;margin:6px 0}.prem-price small{font-size:14px;font-weight:700;color:#4b5568}
+.prem-badge{position:absolute;top:-12px;right:18px;background:#e8b24a;color:#101522;font-weight:800;font-size:11px;padding:5px 12px;border-radius:99px}
+.prem-plan .gold-btn{width:100%;margin-top:6px}
+.st-periods{display:flex;gap:8px;margin-bottom:16px}.st-lock{text-align:center;padding:32px 20px}.st-lock .gold-btn{margin-top:10px}
+.st-chart{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:6px}
+.st-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.st-bar{width:100%;max-width:26px;background:linear-gradient(180deg,#ffb067,#ff8a3d);border-radius:6px 6px 2px 2px}.st-bar.zero{background:#2a3446}
+.st-col span{font-size:10px;color:var(--muted);margin-top:5px;height:12px;white-space:nowrap}
+.st-act{margin-bottom:12px}.st-act-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}.st-act-top b{color:var(--muted)}
+.st-track{height:8px;background:#222c3e;border-radius:99px;overflow:hidden}.st-track i{display:block;height:100%;background:linear-gradient(90deg,#8d6bff,#ff8a3d);border-radius:99px}
