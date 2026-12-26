@@ -71,3 +71,14 @@
 .st-col span{font-size:10px;color:var(--muted);margin-top:5px;height:12px;white-space:nowrap}
 .st-act{margin-bottom:12px}.st-act-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}.st-act-top b{color:var(--muted)}
 .st-track{height:8px;background:#222c3e;border-radius:99px;overflow:hidden}.st-track i{display:block;height:100%;background:linear-gradient(90deg,#8d6bff,#ff8a3d);border-radius:99px}
+
+/* Superviser : cartes cliquables et listes */
+button.admin-card{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;display:block}
+.admin-card .admin-hint{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--orange);margin-top:8px}
+.admin-card.active{outline:2px solid var(--orange);outline-offset:-2px}
+.admin-detail{margin:16px 0}
+.admin-search{width:100%;box-sizing:border-box;background:#101827;border:1px solid #344056;border-radius:12px;padding:12px 14px;color:#fff;outline:none;margin-bottom:6px}
+.admin-search:focus{border-color:var(--orange)}
+.admin-row>span{min-width:0;flex:1}.admin-row b{display:block;overflow-wrap:anywhere}.admin-row small{display:block;color:var(--muted);margin-top:3px;line-height:1.4;overflow-wrap:anywhere}
+.admin-meta{text-align:right;white-space:nowrap;color:var(--text)!important;font-weight:700}
+.admin-note{font-size:12px;margin:10px 0 0}

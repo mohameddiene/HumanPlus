@@ -95,3 +95,8 @@ Dans Supabase > SQL Editor, exécuter le fichier `supabase-schema.sql` complet. 
 - Habitudes cochées et eau : appliquées seulement si les données du compte sont celles d'aujourd'hui (avant : des données d'un autre jour pouvaient écraser celles du jour).
 - Une liste d'habitudes vide sur le compte n'efface plus celle du téléphone.
 - Les tracés GPS sont allégés (150 points max) à l'envoi au compte pour éviter des envois trop lourds.
+
+## V10 — Superviser : cartes cliquables
+
+- Dans Superviser, chaque carte ouvre une liste : Inscriptions (tous les comptes), Connexions (par personne, avec le nombre et la dernière connexion), Installations PWA (qui et quand), Utilisateurs actifs (classement des 30 derniers jours avec le détail des activités).
+- Recherche par nom ou e-mail dans chaque liste. Visible uniquement par les administrateurs (règles Supabase déjà en place).

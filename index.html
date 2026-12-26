@@ -155,11 +155,17 @@
       <section class="view" id="admin" hidden>
         <div class="page-intro"><div class="eyebrow">H+ CONTROL CENTER</div><h1>Superviser HUMAN+</h1><p class="muted">Statistiques et gestion des accès. Les données affichées dépendent des événements réellement collectés.</p></div>
         <div class="stats-grid admin-stats">
-          <article class="stat-card"><div class="stat-top"><span>Inscriptions</span><span class="stat-icon violet">＋</span></div><strong id="adminSignups">—</strong><small>Total des comptes</small></article>
-          <article class="stat-card"><div class="stat-top"><span>Connexions</span><span class="stat-icon blue">↗</span></div><strong id="adminLogins">—</strong><small>Événements enregistrés</small></article>
-          <article class="stat-card"><div class="stat-top"><span>Installations PWA</span><span class="stat-icon orange">▣</span></div><strong id="adminInstalls">—</strong><small>Installations détectées</small></article>
-          <article class="stat-card"><div class="stat-top"><span>Utilisateurs actifs</span><span class="stat-icon violet">●</span></div><strong id="adminActive">—</strong><small>Sur les 30 derniers jours</small></article>
+          <button type="button" class="stat-card admin-card" data-admin-list="signups" aria-pressed="false"><div class="stat-top"><span>Inscriptions</span><span class="stat-icon violet">＋</span></div><strong id="adminSignups">—</strong><small>Total des comptes</small><em class="admin-hint">Voir la liste →</em></button>
+          <button type="button" class="stat-card admin-card" data-admin-list="logins" aria-pressed="false"><div class="stat-top"><span>Connexions</span><span class="stat-icon blue">↗</span></div><strong id="adminLogins">—</strong><small>Événements enregistrés</small><em class="admin-hint">Voir la liste →</em></button>
+          <button type="button" class="stat-card admin-card" data-admin-list="installs" aria-pressed="false"><div class="stat-top"><span>Installations PWA</span><span class="stat-icon orange">▣</span></div><strong id="adminInstalls">—</strong><small>Installations détectées</small><em class="admin-hint">Voir la liste →</em></button>
+          <button type="button" class="stat-card admin-card" data-admin-list="active" aria-pressed="false"><div class="stat-top"><span>Utilisateurs actifs</span><span class="stat-icon violet">●</span></div><strong id="adminActive">—</strong><small>Sur les 30 derniers jours</small><em class="admin-hint">Voir la liste →</em></button>
         </div>
+        <article class="panel admin-detail" id="adminDetail" hidden>
+          <div class="panel-head"><h3 id="adminDetailTitle">Liste</h3><button class="plain-link" id="adminDetailClose" type="button">Fermer ✕</button></div>
+          <input id="adminSearch" class="admin-search" type="search" placeholder="Rechercher un nom ou un e-mail" autocomplete="off">
+          <div id="adminDetailList"></div>
+          <p class="muted admin-note" id="adminDetailNote"></p>
+        </article>
         <div class="admin-charts">
           <article class="panel"><div class="panel-head"><h3>Inscriptions & connexions</h3><span class="subtle-pill">30 jours</span></div><div id="chartAccounts" class="chart-bars"></div></article>
           <article class="panel"><div class="panel-head"><h3>Fitness</h3><span class="subtle-pill">Séances</span></div><div id="chartFitness" class="chart-bars"></div></article>

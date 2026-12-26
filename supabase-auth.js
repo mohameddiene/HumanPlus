@@ -96,8 +96,76 @@ async function resetPassword(){
   if(error) throw error;
   message("Un lien de réinitialisation a été envoyé si cette adresse correspond à un compte.");
 }
+/*ADMINLIST-START*/
+function buildAdminList(kind,profiles,events,truncated){
+  profiles=profiles||[];events=events||[];
+  const pmap=new Map(profiles.map(p=>[p.id,p]));
+  const who=uid=>{const p=pmap.get(uid);return{name:p?.display_name||(p?.email?p.email.split("@")[0]:"Compte "+String(uid||"?").slice(0,6)),email:p?.email||""}};
+  const D=d=>new Date(d).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const DT=d=>new Date(d).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  const plural=(n,s,p)=>n+" "+(n>1?p:s);
+  const group=()=>{const g=new Map();events.forEach(e=>{if(!e.user_id)return;let x=g.get(e.user_id);if(!x){x={uid:e.user_id,count:0,last:e.created_at,types:{}};g.set(e.user_id,x)}x.count++;x.types[e.event_type]=(x.types[e.event_type]||0)+1;if(e.created_at>x.last)x.last=e.created_at});return [...g.values()]};
+  const L={workout_saved:["séance","séances"],habit_updated:["habitude","habitudes"],water_added:["verre d'eau","verres d'eau"],outdoor_saved:["activité outdoor","activités outdoor"],login:["connexion","connexions"]};
+  let title="",rows=[];
+  if(kind==="signups"){
+    title="Inscriptions · "+plural(profiles.length,"compte","comptes");
+    rows=profiles.map(p=>({...who(p.id),meta:D(p.created_at),sub:""}));
+  }else if(kind==="logins"){
+    const g=group().sort((a,b)=>String(b.last).localeCompare(String(a.last)));
+    title="Connexions · "+plural(g.length,"personne","personnes")+", "+plural(events.length,"connexion","connexions");
+    rows=g.map(x=>({...who(x.uid),meta:plural(x.count,"connexion","connexions"),sub:"dernière : "+DT(x.last)}));
+  }else if(kind==="installs"){
+    title="Installations PWA · "+plural(events.length,"installation","installations");
+    rows=events.map(e=>({...who(e.user_id),meta:DT(e.created_at),sub:""}));
+  }else if(kind==="active"){
+    const g=group().sort((a,b)=>b.count-a.count||String(b.last).localeCompare(String(a.last)));
+    title="Utilisateurs actifs (30 jours) · "+plural(g.length,"personne","personnes");
+    rows=g.map((x,i)=>{const bd=Object.entries(L).filter(([k])=>x.types[k]).map(([k,[s,p]])=>plural(x.types[k],s,p)).join(", ");return{...who(x.uid),name:(i+1)+". "+who(x.uid).name,meta:plural(x.count,"événement","événements"),sub:"dernière activité : "+D(x.last)+(bd?" · "+bd:"")}});
+  }
+  return{title,rows,note:truncated?"Liste limitée aux 1 000 derniers événements.":""};
+}
+/*ADMINLIST-END*/
+let adminCache={},adminList={title:"",rows:[],note:""};
+const escA=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function adminProfilesList(){
+  if(!adminCache.profiles){const {data,error}=await supabase.from("profiles").select("id,display_name,email,created_at").order("created_at",{ascending:false}).range(0,999);if(error)throw error;adminCache.profiles=data||[]}
+  return adminCache.profiles;
+}
+async function adminEventsList(type,since){
+  let q=supabase.from("user_events").select("user_id,event_type,created_at,metadata").order("created_at",{ascending:false}).range(0,999);
+  if(type)q=q.eq("event_type",type);
+  if(since)q=q.gte("created_at",since);
+  const {data,error}=await q;if(error)throw error;
+  return{rows:data||[],truncated:(data||[]).length>=1000};
+}
+function renderAdminList(){
+  const q=($("adminSearch")?.value||"").trim().toLowerCase();
+  const rows=adminList.rows.filter(r=>!q||(r.name+" "+r.email).toLowerCase().includes(q));
+  $("adminDetailTitle").textContent=adminList.title;
+  $("adminDetailList").innerHTML=rows.length?rows.map(r=>`<div class="history-row admin-row"><span><b>${escA(r.name)}</b><small>${escA(r.email)}${r.sub?(r.email?" · ":"")+escA(r.sub):""}</small></span><small class="admin-meta">${escA(r.meta)}</small></div>`).join(""):'<div class="empty-state">Aucun résultat.</div>';
+  $("adminDetailNote").textContent=adminList.note||"";
+}
+async function openAdminList(kind){
+  const box=$("adminDetail");if(!box||!supabase||!adminRole)return;
+  document.querySelectorAll("[data-admin-list]").forEach(b=>{const on=b.dataset.adminList===kind;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
+  box.hidden=false;$("adminDetailTitle").textContent="Chargement…";$("adminDetailList").innerHTML="";$("adminDetailNote").textContent="";$("adminSearch").value="";
+  try{
+    const profiles=await adminProfilesList();
+    let ev={rows:[],truncated:false};
+    if(kind==="logins")ev=await adminEventsList("login");
+    else if(kind==="installs")ev=await adminEventsList("pwa_install");
+    else if(kind==="active")ev=await adminEventsList(null,new Date(Date.now()-30*864e5).toISOString());
+    adminList=buildAdminList(kind,profiles,ev.rows,ev.truncated);
+    renderAdminList();
+    box.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){
+    $("adminDetailTitle").textContent="Erreur";
+    $("adminDetailList").innerHTML='<div class="empty-state">'+escA(e.message||"Impossible de charger la liste.")+"</div>";
+  }
+}
 async function loadAdmin(){
   if(!adminRole || !supabase) return;
+  adminCache={};
   const since=new Date(Date.now()-30*864e5).toISOString();
   const [profiles,events,installs,active,subs,payments,recent,mods]=await Promise.all([
     supabase.from("profiles").select("id",{count:"exact",head:true}),
@@ -179,6 +247,9 @@ async function boot(){
   $('changeProfilePhotoBtn')?.addEventListener('click',()=>{if(!currentUser){message('Connecte-toi pour modifier ta photo.',true);return;}$('profilePhotoInput')?.click()});
   $('profilePhotoInput')?.addEventListener('change',async e=>{try{await uploadAvatar(e.target.files?.[0])}catch(err){message(err.message,true)}finally{e.target.value=''}});
   $("refreshAdminBtn")?.addEventListener("click",async()=>{try{await loadAdmin()}catch(e){message(e.message,true)}});
+  document.querySelectorAll("[data-admin-list]").forEach(b=>b.addEventListener("click",()=>openAdminList(b.dataset.adminList)));
+  $("adminDetailClose")?.addEventListener("click",()=>{$("adminDetail").hidden=true;document.querySelectorAll("[data-admin-list]").forEach(b=>{b.classList.remove("active");b.setAttribute("aria-pressed","false")})});
+  $("adminSearch")?.addEventListener("input",renderAdminList);
   $("moderatorForm")?.addEventListener("submit",async e=>{e.preventDefault();try{await addModerator()}catch(err){message(err.message,true)}});
   supabase.auth.onAuthStateChange(async(_event,session)=>{
     currentUser=session?.user||null;

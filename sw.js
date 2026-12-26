@@ -1,4 +1,4 @@
-const CACHE = "human-plus-v11";
+const CACHE = "human-plus-v12";
 const ASSETS = ["/", "/index.html", "/styles.css", "/app.js", "/outdoor.js", "/premium-config.js", "/premium.js", "/stats.js", "/supabase-auth.js", "/supabase-config.js", "/manifest.webmanifest", "/icons/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // Installation : un fichier manquant ne doit jamais faire échouer tout le service worker
